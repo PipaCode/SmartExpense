@@ -2,33 +2,48 @@
 
 **Gestão inteligente, controlo financeiro e decisões melhores.**
 
-Sistema completo de **Gestão Inteligente de Despesas** para uso empresarial, com
-arquitectura MVC, autenticação segura, controlo de despesas e receitas,
-orçamentos, centros de custo, fluxo de aprovação, anexos de comprovativos,
-relatórios (PDF/Excel), dashboards interactivos, notificações, auditoria e
-controlo de acesso baseado em funções (RBAC).
+Desenvolvi o **SmartExpense** como um sistema completo de **Gestão Inteligente de
+Despesas** para uso empresarial. Construí-o sobre uma arquitectura **MVC modular**,
+com autenticação segura, controlo de despesas e receitas, orçamentos, centros de
+custo, fluxo de aprovação, anexos de comprovativos, relatórios (PDF/Excel),
+dashboards interactivos, notificações, auditoria e controlo de acesso baseado em
+funções (**RBAC**).
+
+O princípio que orientou cada decisão técnica foi simples e exigente: **precisão
+financeira, segurança por omissão e clareza na tomada de decisão**. Por isso, trato
+todos os valores monetários como `DECIMAL`, valido cada acesso tanto na interface
+como no servidor e mantenho um rasto de auditoria para todas as operações relevantes.
 
 ---
 
 ## 1. Tecnologias
 
+Escolhi deliberadamente uma stack enxuta e de baixo acoplamento — sem ORM, Node ou
+React — por acreditar que um sistema financeiro ganha em ser transparente, auditável
+e fácil de manter:
+
 - **PHP 8.1+** (testado em PHP 8.2)
 - **MySQL 8+** (ou MariaDB 10.4+)
 - **HTML5, CSS3 e JavaScript** (vanilla)
-- **Chart.js**, **Font Awesome**, **SweetAlert2**
+- **Chart.js**, **Font Awesome** e **SweetAlert2**
 - **PDO** com *prepared statements* (sem ORM/Node/React — conforme requisitos)
 
 ---
 
 ## 2. Requisitos
 
-- Apache + PHP 8.1+ com extensões `pdo_mysql`, `mbstring`, `fileinfo`, `openssl`
-- MySQL 8+ / MariaDB
-- (XAMPP é suficiente)
+Para correr o sistema preciso apenas de:
+
+- **Apache** + **PHP 8.1+** com as extensões `pdo_mysql`, `mbstring`, `fileinfo` e `openssl`
+- **MySQL 8+** ou **MariaDB 10.4+**
+- (**XAMPP** é suficiente)
 
 ---
 
 ## 3. Estrutura do projecto
+
+Organizei o código em camadas explícitas, para que cada responsabilidade tenha um
+lugar claro e previsível:
 
 ```
 smart-expense/
@@ -39,6 +54,7 @@ smart-expense/
 │   ├── Middleware/      # Auth, Guest, Csrf, Permission
 │   ├── Models/          # Modelos de dados
 │   └── Services/        # Regras de negócio (Expense, Budget, Dashboard, ...)
+├── api/                 # Entrypoint serverless (deploy na Vercel)
 ├── bin/install.php      # Instalador (base de dados + administrador)
 ├── config/              # app.php, database.php
 ├── database/            # database.sql, seeds.sql
@@ -47,6 +63,7 @@ smart-expense/
 ├── routes/              # web.php, api.php
 ├── storage/             # uploads/, logs/ e sessions/
 ├── router.php           # Router para o servidor embutido do PHP (dev)
+├── vercel.json          # Configuração de deploy (runtime PHP + routing)
 ├── .env.example
 └── README.md
 ```
@@ -62,17 +79,16 @@ O **document root** da aplicação é a pasta `public/`.
 
 ### 4.2. Configurar o ambiente
 
-1. Copie `.env.example` para `.env`:
+Copie `.env.example` para `.env` e ajuste, no mínimo:
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+```powershell
+Copy-Item .env.example .env
+```
 
-2. Edite o `.env` e ajuste, no mínimo:
-   - `APP_URL` — URL base (ex.: `http://localhost/smart-expense/public`)
-   - `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
-   - `APP_KEY` — uma chave aleatória e secreta
-   - `ADMIN_*` — credenciais do administrador inicial (opcional)
+- `APP_URL` — URL base (ex.: `http://localhost/smart-expense/public`)
+- `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+- `APP_KEY` — uma chave aleatória e secreta
+- `ADMIN_*` — credenciais do administrador inicial (opcional)
 
 ### 4.3. Criar a base de dados e o administrador
 
@@ -83,6 +99,7 @@ C:\xampp\php\php.exe bin\install.php
 ```
 
 O instalador:
+
 1. Cria a base de dados (por defeito `smart_expense`);
 2. Aplica `database/database.sql` (esquema) e `database/seeds.sql` (dados iniciais);
 3. Cria o utilizador administrador com `password_hash()` e **alteração obrigatória da palavra-passe**.
@@ -92,13 +109,13 @@ O instalador:
 
 ### 4.4. (Opcional) Virar o `public/` em document root
 
-Recomenda-se expor apenas a pasta `public/`. Em XAMPP, crie
+Recomendo expor apenas a pasta `public/`. Em XAMPP, configure um VirtualHost em
 `httpd-vhosts.conf` ou aceda directamente via `.../public`.
 
 ### 4.5. Alternativa: servidor de desenvolvimento (sem configurar Apache)
 
-Para correr localmente sem tocar no Apache, use o servidor embutido do PHP
-(o `router.php` da raiz encaminha os pedidos para `public/index.php`):
+Para correr localmente sem tocar no Apache, uso o servidor embutido do PHP (o
+`router.php` da raiz encaminha os pedidos para `public/index.php`):
 
 ```powershell
 C:\xampp\php\php.exe -S localhost:8000 -t public router.php
@@ -106,8 +123,14 @@ C:\xampp\php\php.exe -S localhost:8000 -t public router.php
 
 Depois abra `http://localhost:8000` e defina `APP_URL=http://localhost:8000` no `.env`.
 
-> As sessões são guardadas em `storage/sessions/` (configurável via `SESSION_SAVE_PATH`),
-> garantindo o funcionamento mesmo quando o directório temporário do PHP não é gravável.
+> Guardo as sessões em `storage/sessions/` (configurável via `SESSION_SAVE_PATH`),
+> o que garante o funcionamento mesmo quando o directório temporário do PHP não é gravável.
+
+### 4.6. (Opcional) Deploy na Vercel
+
+Incluí o `vercel.json` (runtime `vercel-php`) e o entrypoint `api/` para publicação
+serverless. Nas *Environment Variables* da Vercel, defino `APP_ENV=production`,
+`APP_DEBUG=false`, as credenciais `DB_*` de um **MySQL externo** e `UPLOAD_PATH=/tmp/uploads`.
 
 ---
 
@@ -115,13 +138,13 @@ Depois abra `http://localhost:8000` e defina `APP_URL=http://localhost:8000` no 
 
 Abra no navegador a `APP_URL` (ex.: `http://localhost/smart-expense/public`).
 
-Credenciais por defeito (altere em `config` no comando o `.env`):
+Credenciais por defeito (ajustáveis no `.env`):
 
-| Campo        | Valor                     |
-|--------------|---------------------------|
-| Utilizador   | `admin`                   |
-| Email        | `admin@smartexpense.local`|
-| Palavra-passe| `Admin@1234`              |
+| Campo         | Valor                      |
+|---------------|----------------------------|
+| Utilizador    | `admin`                    |
+| Email         | `admin@smartexpense.local` |
+| Palavra-passe | `Admin@1234`               |
 
 A palavra-passe deve ser alterada no primeiro acesso.
 
@@ -129,11 +152,13 @@ A palavra-passe deve ser alterada no primeiro acesso.
 
 ## 6. Perfis e permissões (RBAC)
 
+Modelei seis perfis com responsabilidades bem delimitadas:
+
 | Perfil                        | Descrição                                                        |
 |-------------------------------|------------------------------------------------------------------|
 | Super Administrador           | Acesso total, utilizadores, perfis, configurações.               |
 | Administrador                 | Gestão geral, despesas, orçamentos, utilizadores.                |
-| Gestor Financeiro             | Orçamentos, relatórios, aprovação de despesas.                   |
+| Gestor Financeiro             | Orçamentos, relatórios, estimativas de despesas.                 |
 | Responsável de Departamento   | Aprova despesas e acompanha o orçamento do departamento.         |
 | Colaborador                   | Registo e consulta das suas próprias despesas.                   |
 | Auditor                       | Leitura de todos os registos e da auditoria.                     |
@@ -150,26 +175,28 @@ As permissões são verificadas **na interface e no servidor** (middleware).
 - **Receitas**, **Categorias** e subcategorias, **Fornecedores**.
 - **Orçamentos** com limites por categoria e alertas (70%, 85%, 100%).
 - **Departamentos** e **Centros de Custo**.
-- **Relatórios** com exportação **CSV**, **Excel** e **PDF** (via impressão) — e análise de top entidades.
+- **Relatórios** com exportação **CSV**, **Excel** e **PDF** (via impressão) — e análise das principais entidades.
 - **Notificações**, **Auditoria** e **Configurações do sistema**.
 
 ---
 
 ## 8. Segurança
 
-- `password_hash()` / `password_verify()` — nunca guarda palavras-passe em texto simples.
-- PDO com *prepared statements* (sem SQL Injection), valores monetários em `DECIMAL`.
+Tratei a segurança como um requisito de base, não como um extra:
+
+- `password_hash()` / `password_verify()` — nunca guardo palavras-passe em texto simples.
+- PDO com *prepared statements* (sem SQL Injection); valores monetários em `DECIMAL`.
 - Protecção **CSRF** em todos os formulários (`csrf_field()`).
-- Escapamento de saída `e()` (protecção **XSS**).
+- Escapamento de saída com `e()` (protecção **XSS**).
 - Validação e sanitização **no servidor**.
-- Gestão segura de sessões, bloqueio temporário após tentativas falhadas.
+- Gestão segura de sessões, com bloqueio temporário após tentativas falhadas.
 - Uploads validados (tipo/tamanho) guardados fora da *web root* (`storage/uploads`).
-- Registo de auditoria de operações relevantes.
+- Registo de auditoria das operações relevantes.
 
 ---
 
 ## 9. Resolução de problemas
 
 - **Não liga à base de dados:** confirme as credenciais no `.env` e que o MySQL está a correr.
-- **Erro 404 em rotas internas:** confirme o `.htaccess` e que `mod_rewrite` está activo.
+- **Erro 404 em rotas internas:** confirme o `.htaccess` e que o `mod_rewrite` está activo.
 - **Estilos/scripts não carregam:** verifique se `APP_URL` corresponde ao caminho real.
