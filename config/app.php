@@ -34,7 +34,7 @@ return [
     ],
 
     'uploads' => [
-        'path'          => BASE_PATH . '/storage/uploads',
+        'path'          => Env::get('UPLOAD_PATH', BASE_PATH . '/storage/uploads'),
         'max_size'      => Env::getInt('UPLOAD_MAX_SIZE', 5242880), // 5 MB
         'allowed_mimes' => [
             'application/pdf',

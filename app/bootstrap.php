@@ -46,20 +46,27 @@ $logDir = BASE_PATH . '/storage/logs';
 if (!is_dir($logDir)) {
     @mkdir($logDir, 0775, true);
 }
-ini_set('error_log', $logDir . '/app.log');
+if (!is_dir($logDir) || !is_writable($logDir)) {
+    // Ambiente só-de-leitura (ex.: Vercel): usar o temporário do sistema.
+    $logDir = sys_get_temp_dir();
+}
+ini_set('error_log', rtrim($logDir, '/\\') . '/smartexpense.log');
 
 // Configurar sessão segura
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     $cfg = $GLOBALS['config']['session'];
 
-    // Armazenamento de sessões num diretório gravável do próprio projecto
+    // Armazenamento de sessões num diretório gravável do próprio projecto.
+    // Em ambientes efémeros (ex.: Vercel) o projecto é só-de-leitura, pelo
+    // que usamos o directório temporário do sistema como alternativa.
     $savePath = (string) ($cfg['save_path'] ?? BASE_PATH . '/storage/sessions');
     if (!is_dir($savePath)) {
         @mkdir($savePath, 0775, true);
     }
-    if (is_dir($savePath) && is_writable($savePath)) {
-        session_save_path($savePath);
+    if (!is_dir($savePath) || !is_writable($savePath)) {
+        $savePath = sys_get_temp_dir();
     }
+    session_save_path($savePath);
 
     session_name($cfg['name']);
     session_set_cookie_params([
