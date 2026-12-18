@@ -55,7 +55,7 @@ try {
 
     // 3. Dados iniciais
     out('A inserir dados iniciais (database/seeds.sql)...');
-    runSqlFile($mysqli, BASE_PATH . '/database/seeds.sql');
+    runSqlFile($mysqli, BASE_PATH . '/database/seeds.sql', $dbname);
     out('[OK] Dados iniciais inseridos.');
 
     // 4. Utilizador administrador
@@ -83,7 +83,7 @@ $mysqli->close();
 /**
  * Executa um ficheiro .sql com múltiplas instruções.
  */
-function runSqlFile(mysqli $mysqli, string $path): void
+function runSqlFile(mysqli $mysqli, string $path, string $dbname): void
 {
     if (!is_file($path)) {
         throw new RuntimeException('Ficheiro SQL não encontrado: ' . $path);
@@ -92,6 +92,11 @@ function runSqlFile(mysqli $mysqli, string $path): void
     if ($sql === false || trim($sql) === '') {
         throw new RuntimeException('Ficheiro SQL vazio: ' . $path);
     }
+
+    // Adequa o nome da base de dados ao ambiente actual. O esquema é escrito
+    // para `smart_expense`, mas em ambientes geridos (ex.: Railway) a base de
+    // dados pode ter outro nome — substituímos o literal antes de executar.
+    $sql = str_replace('`smart_expense`', '`' . $dbname . '`', $sql);
 
     if (!$mysqli->multi_query($sql)) {
         throw new RuntimeException('Erro ao executar ' . basename($path) . ': ' . $mysqli->error);

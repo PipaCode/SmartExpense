@@ -1,0 +1,11 @@
+# Contexto de build Docker — excluir o supérfluo
+.git
+.gitignore
+.env
+storage/logs/*
+storage/sessions/*
+storage/uploads/*
+api
+vercel.json
+.vercelignore
+*.md

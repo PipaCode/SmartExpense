@@ -187,7 +187,46 @@ Tratei a segurança como um requisito de base, não como um extra:
 
 ---
 
-## 9. Resolução de problemas
+## 9. Deploy na Railway
+
+Preparei o projecto para correr num contentor Docker com **MySQL gerido na Railway**:
+o `Dockerfile` empacota **PHP 8.2 + Apache** com o DocumentRoot em `public/`, e o
+`docker/entrypoint.sh` gera o `.env`, aguarda o MySQL e instala o esquema na
+primeira execução.
+
+### Passos
+
+1. Na Railway: **New Project → Deploy from GitHub repo → `PipaCode/SmartExpense`**.
+   A `Dockerfile` é detectada automaticamente.
+2. **New → Database → Add MySQL** (cria o serviço de base de dados do projecto).
+3. No serviço da *app*, em **Variables**, ligo as credenciais do MySQL recorrendo às
+   variáveis de referência do Railway:
+
+   | Variável        | Valor                          |
+   |-----------------|--------------------------------|
+   | `MYSQLHOST`     | `${{MySQL.MYSQLHOST}}`         |
+   | `MYSQLPORT`     | `${{MySQL.MYSQLPORT}}`         |
+   | `MYSQLDATABASE` | `${{MySQL.MYSQLDATABASE}}`     |
+   | `MYSQLUSER`     | `${{MySQL.MYSQLUSER}}`         |
+   | `MYSQLPASSWORD` | `${{MySQL.MYSQLPASSWORD}}`     |
+
+4. **(Recomendado) Volume persistente:** em **Settings → Volumes**, monto um volume
+   em `/var/www/html/storage`, para preservar sessões, logs e anexos entre *deploys*.
+5. Em **Settings → Networking**, gero um **domínio público** — a aplicação passa a
+   usar esse domínio automaticamente como `APP_URL`.
+6. **Deploy.** No arranque, o entrypoint instala o esquema e cria o administrador
+   (`admin` / `Admin@1234`), com alteração obrigatória no primeiro acesso.
+
+### Variáveis opcionais
+
+`APP_KEY` (recomendo definir uma chave própria), `ADMIN_USERNAME`, `ADMIN_EMAIL`,
+`ADMIN_PASSWORD` e `DEFAULT_CURRENCY` (por defeito `AOA`).
+
+> Sem Docker, localmente continuo a usar o servidor embutido do PHP (secção 4.5).
+
+---
+
+## 10. Resolução de problemas
 
 - **Não liga à base de dados:** confirme as credenciais no `.env` e que o MySQL está a correr.
 - **Erro 404 em rotas internas:** confirme o `.htaccess` e que o `mod_rewrite` está activo.

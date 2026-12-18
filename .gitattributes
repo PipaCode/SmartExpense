@@ -1,0 +1,6 @@
+# Forçar terminações de linha Unix em scripts e configuração de build
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.json          text eol=lf
