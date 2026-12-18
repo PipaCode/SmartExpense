@@ -201,28 +201,33 @@ essenciais: **sessões em base de dados** e **MySQL externo**.
 
 ### Passos
 
-1. **MySQL externo.** Provisiono uma instância MySQL 8 acessível pela Internet
-   (Railway MySQL, Aiven, PlanetScale, etc.) e guardo host, porta, base de dados,
-   utilizador e password.
+1. **MySQL externo (Aiven).** Crio um serviço **Aiven for MySQL** e, na página
+   *Overview*, descarrego o **CA certificate** (`ca.pem`) — a Aiven exige TLS em
+   todas as ligações. Guardo host, porta, base de dados, utilizador e password.
 2. **Importar o esquema.** Executo `database/database.sql` e `database/seeds.sql`
-   nessa instância — por exemplo com `bin/install.php` apontado ao host externo, ou
-   com um cliente MySQL.
+   nessa instância — por exemplo com `bin/install.php` apontado ao host externo
+   (definindo `DB_*` e `DB_SSL*` no `.env`), ou com um cliente MySQL.
 3. Na Vercel: **New Project → Import Git Repository → `PipaCode/SmartExpense`**.
 4. **Environment Variables** do projecto:
 
-   | Variável         | Valor                          |
-   |------------------|--------------------------------|
-   | `APP_ENV`        | `production`                   |
-   | `APP_DEBUG`      | `false`                        |
-   | `APP_URL`        | `https://<o-meu-dominio>`      |
-   | `APP_KEY`        | `<chave aleatória própria>`    |
-   | `DB_HOST`        | `<host do MySQL externo>`      |
-   | `DB_PORT`        | `3306`                         |
-   | `DB_DATABASE`    | `<base de dados>`              |
-   | `DB_USERNAME`    | `<utilizador>`                 |
-   | `DB_PASSWORD`    | `<password>`                   |
-   | `SESSION_DRIVER` | `database`                     |
-   | `SESSION_SECURE` | `true`                         |
+   | Variável                | Valor                                |
+   |-------------------------|--------------------------------------|
+   | `APP_ENV`               | `production`                         |
+   | `APP_DEBUG`             | `false`                              |
+   | `APP_URL`               | `https://<o-meu-dominio>`            |
+   | `APP_KEY`               | `<chave aleatória própria>`          |
+   | `DB_HOST`               | `<host do Aiven>`                    |
+   | `DB_PORT`               | `<porta do Aiven>`                   |
+   | `DB_DATABASE`           | `defaultdb`                          |
+   | `DB_USERNAME`           | `<utilizador do Aiven>`              |
+   | `DB_PASSWORD`           | `<password do Aiven>`                |
+   | `DB_SSL`                | `true`                               |
+   | `DB_SSL_CA_PEM`         | `<conteúdo do ca.pem>`               |
+   | `SESSION_DRIVER`        | `database`                           |
+   | `SESSION_SECURE`        | `true`                               |
+
+   > Alternativamente a `DB_SSL_CA_PEM`, incluo o `ca.pem` no repositório e indico
+   > o seu caminho em `DB_SSL_CA`.
 
 5. **Deploy.** A Vercel resolve o *runtime* PHP e publica o domínio. O primeiro
    acesso usa o administrador semeado (`admin` / `Admin@1234`), com alteração

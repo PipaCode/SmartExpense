@@ -30,12 +30,30 @@ final class Database
         );
 
         try {
-            $this->pdo = new PDO($dsn, $config['username'], $config['password'], [
+            $options = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
                 PDO::ATTR_STRINGIFY_FETCHES  => false,
-            ]);
+            ];
+
+            // TLS: obrigatório em serviços geridos (ex.: Aiven). O PDO só
+            // activa a negociação SSL quando recebe um certificado CA, pelo
+            // que aceitamos o seu caminho ou o próprio conteúdo (PEM).
+            if (!empty($config['ssl'])) {
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = (bool) ($config['ssl_verify'] ?? false);
+
+                $caPath = (string) ($config['ssl_ca'] ?? '');
+                if ($caPath === '' && !empty($config['ssl_ca_pem'])) {
+                    $caPath = rtrim(sys_get_temp_dir(), '/\\') . '/smartexpense-db-ca.pem';
+                    @file_put_contents($caPath, $config['ssl_ca_pem']);
+                }
+                if ($caPath !== '' && is_file($caPath)) {
+                    $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+                }
+            }
+
+            $this->pdo = new PDO($dsn, $config['username'], $config['password'], $options);
             $this->pdo->exec("SET NAMES {$config['charset']} COLLATE {$config['collation']}");
         } catch (PDOException $e) {
             Logger::error('Falha na ligação à base de dados: ' . $e->getMessage());
