@@ -187,42 +187,55 @@ Tratei a segurança como um requisito de base, não como um extra:
 
 ---
 
-## 9. Deploy na Railway
+## 9. Deploy na Vercel
 
-Preparei o projecto para correr num contentor Docker com **MySQL gerido na Railway**:
-o `Dockerfile` empacota **PHP 8.2 + Apache** com o DocumentRoot em `public/`, e o
-`docker/entrypoint.sh` gera o `.env`, aguarda o MySQL e instala o esquema na
-primeira execução.
+A Vercel executa a aplicação como função serverless (`vercel-php@0.6.2`), pelo que
+**não fornece MySQL nem filesystem persistente**. Adaptei, por isso, dois pontos
+essenciais: **sessões em base de dados** e **MySQL externo**.
+
+- O `vercel.json` encaminha todo o tráfego para `api/index.php`, que por sua vez
+  delega no controlador frontal (`public/index.php`).
+- Com `SESSION_DRIVER=database` as sessões são guardadas na tabela `sessions`,
+  evitando o *logout* a cada pedido (o filesystem serverless não é partilhado entre
+  instâncias nem persistente entre *invocations*).
 
 ### Passos
 
-1. Na Railway: **New Project → Deploy from GitHub repo → `PipaCode/SmartExpense`**.
-   A `Dockerfile` é detectada automaticamente.
-2. **New → Database → Add MySQL** (cria o serviço de base de dados do projecto).
-3. No serviço da *app*, em **Variables**, ligo as credenciais do MySQL recorrendo às
-   variáveis de referência do Railway:
+1. **MySQL externo.** Provisiono uma instância MySQL 8 acessível pela Internet
+   (Railway MySQL, Aiven, PlanetScale, etc.) e guardo host, porta, base de dados,
+   utilizador e password.
+2. **Importar o esquema.** Executo `database/database.sql` e `database/seeds.sql`
+   nessa instância — por exemplo com `bin/install.php` apontado ao host externo, ou
+   com um cliente MySQL.
+3. Na Vercel: **New Project → Import Git Repository → `PipaCode/SmartExpense`**.
+4. **Environment Variables** do projecto:
 
-   | Variável        | Valor                          |
-   |-----------------|--------------------------------|
-   | `MYSQLHOST`     | `${{MySQL.MYSQLHOST}}`         |
-   | `MYSQLPORT`     | `${{MySQL.MYSQLPORT}}`         |
-   | `MYSQLDATABASE` | `${{MySQL.MYSQLDATABASE}}`     |
-   | `MYSQLUSER`     | `${{MySQL.MYSQLUSER}}`         |
-   | `MYSQLPASSWORD` | `${{MySQL.MYSQLPASSWORD}}`     |
+   | Variável         | Valor                          |
+   |------------------|--------------------------------|
+   | `APP_ENV`        | `production`                   |
+   | `APP_DEBUG`      | `false`                        |
+   | `APP_URL`        | `https://<o-meu-dominio>`      |
+   | `APP_KEY`        | `<chave aleatória própria>`    |
+   | `DB_HOST`        | `<host do MySQL externo>`      |
+   | `DB_PORT`        | `3306`                         |
+   | `DB_DATABASE`    | `<base de dados>`              |
+   | `DB_USERNAME`    | `<utilizador>`                 |
+   | `DB_PASSWORD`    | `<password>`                   |
+   | `SESSION_DRIVER` | `database`                     |
+   | `SESSION_SECURE` | `true`                         |
 
-4. **(Recomendado) Volume persistente:** em **Settings → Volumes**, monto um volume
-   em `/var/www/html/storage`, para preservar sessões, logs e anexos entre *deploys*.
-5. Em **Settings → Networking**, gero um **domínio público** — a aplicação passa a
-   usar esse domínio automaticamente como `APP_URL`.
-6. **Deploy.** No arranque, o entrypoint instala o esquema e cria o administrador
-   (`admin` / `Admin@1234`), com alteração obrigatória no primeiro acesso.
+5. **Deploy.** A Vercel resolve o *runtime* PHP e publica o domínio. O primeiro
+   acesso usa o administrador semeado (`admin` / `Admin@1234`), com alteração
+   obrigatória no primeiro *login*.
 
-### Variáveis opcionais
+### Uploads
 
-`APP_KEY` (recomendo definir uma chave própria), `ADMIN_USERNAME`, `ADMIN_EMAIL`,
-`ADMIN_PASSWORD` e `DEFAULT_CURRENCY` (por defeito `AOA`).
+Os anexos são gravados no filesystem efémero da função. Em produção aponto
+`UPLOAD_PATH` para `/tmp/uploads` ou, preferencialmente, para um armazenamento
+externo (S3 / Cloudflare R2) numa iteração seguinte.
 
-> Sem Docker, localmente continuo a usar o servidor embutido do PHP (secção 4.5).
+> Mantenho igualmente uma `Dockerfile` (PHP 8.2 + Apache) para execução em contentor
+> (Railway/VPS), caso seja necessário servir PHP com filesystem persistente.
 
 ---
 

@@ -21,6 +21,7 @@ return [
 
     'session' => [
         'name'          => Env::get('SESSION_NAME', 'smartexpense_session'),
+        'driver'        => Env::get('SESSION_DRIVER', 'files'), // files | database
         'lifetime'      => Env::getInt('SESSION_LIFETIME', 1800),
         'remember_days' => Env::getInt('SESSION_REMEMBER_DAYS', 30),
         'secure'        => Env::getBool('SESSION_SECURE', false),

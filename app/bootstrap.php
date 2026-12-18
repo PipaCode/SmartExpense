@@ -56,17 +56,25 @@ ini_set('error_log', rtrim($logDir, '/\\') . '/smartexpense.log');
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     $cfg = $GLOBALS['config']['session'];
 
-    // Armazenamento de sessões num diretório gravável do próprio projecto.
-    // Em ambientes efémeros (ex.: Vercel) o projecto é só-de-leitura, pelo
-    // que usamos o directório temporário do sistema como alternativa.
-    $savePath = (string) ($cfg['save_path'] ?? BASE_PATH . '/storage/sessions');
-    if (!is_dir($savePath)) {
-        @mkdir($savePath, 0775, true);
+    // Driver de sessão:
+    //  - "database": sessões na base de dados, para ambientes serverless
+    //    (ex.: Vercel), onde o sistema de ficheiros não é partilhado entre
+    //    instâncias e as sessões em ficheiro se perderiam entre pedidos;
+    //  - "files" (omissão): ficheiros num directório gravável do próprio
+    //    projecto, com recurso ao temporário do sistema quando só-de-leitura.
+    if (($cfg['driver'] ?? 'files') === 'database') {
+        $handler = new \App\Core\DatabaseSessionHandler((int) $cfg['lifetime']);
+        session_set_save_handler($handler, true);
+    } else {
+        $savePath = (string) ($cfg['save_path'] ?? BASE_PATH . '/storage/sessions');
+        if (!is_dir($savePath)) {
+            @mkdir($savePath, 0775, true);
+        }
+        if (!is_dir($savePath) || !is_writable($savePath)) {
+            $savePath = sys_get_temp_dir();
+        }
+        session_save_path($savePath);
     }
-    if (!is_dir($savePath) || !is_writable($savePath)) {
-        $savePath = sys_get_temp_dir();
-    }
-    session_save_path($savePath);
 
     session_name($cfg['name']);
     session_set_cookie_params([

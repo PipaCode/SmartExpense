@@ -473,4 +473,19 @@ CREATE TABLE `system_settings` (
     UNIQUE KEY `uq_settings_key` (`key_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------------------------------------------------------------------
+-- Sessões (armazenamento em base de dados para ambientes serverless)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `sessions`;
+CREATE TABLE `sessions` (
+    `id`            VARCHAR(128) NOT NULL,
+    `payload`       MEDIUMTEXT   NOT NULL,
+    `last_activity` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `expires_at`    DATETIME     NOT NULL,
+    `ip_address`    VARCHAR(45)  DEFAULT NULL,
+    `user_agent`    VARCHAR(255) DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_sessions_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
