@@ -1,0 +1,25 @@
+# SmartExpense — regras de reescrita (Apache / XAMPP)
+# Recomendado: configurar o DocumentRoot do VirtualHost para este directório (public/).
+# Se usar o projecto numa subpasta, descomente e ajuste a linha RewriteBase abaixo.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # RewriteBase /smart-expense/public/
+
+    # Não reescrever ficheiros e directórios existentes
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Encaminhar tudo para o front controller
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Impedir listagem de directórios
+Options -Indexes
+
+# Cabeçalhos de segurança
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

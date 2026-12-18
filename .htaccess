@@ -1,0 +1,7 @@
+# Bloquear acesso directo a ficheiros sensíveis fora de /public
+<FilesMatch "\.(env|sql|log|md|json|lock)$">
+    Require all denied
+</FilesMatch>
+
+# Impedir listagem de directórios
+Options -Indexes

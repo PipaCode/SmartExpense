@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------
+# SmartExpense — ficheiros ignorados pelo Git
+# ---------------------------------------------------------------------
+
+# Ambiente (contém credenciais)
+.env
+.env.local
+*.local
+
+# Dependências PHP
+/vendor/
+
+# Armazenamento de runtime (gerado pela aplicação)
+/storage/logs/*
+/storage/sessions/*
+/storage/uploads/*
+!/storage/logs/.gitkeep
+!/storage/sessions/.gitkeep
+!/storage/uploads/.gitkeep
+
+# IDE / Editor
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.swp
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Temporários
+*.log
+*.tmp
