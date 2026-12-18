@@ -54,7 +54,6 @@ smart-expense/
 │   ├── Middleware/      # Auth, Guest, Csrf, Permission
 │   ├── Models/          # Modelos de dados
 │   └── Services/        # Regras de negócio (Expense, Budget, Dashboard, ...)
-├── api/                 # Entrypoint serverless (deploy na Vercel)
 ├── bin/install.php      # Instalador (base de dados + administrador)
 ├── config/              # app.php, database.php
 ├── database/            # database.sql, seeds.sql
@@ -63,7 +62,6 @@ smart-expense/
 ├── routes/              # web.php, api.php
 ├── storage/             # uploads/, logs/ e sessions/
 ├── router.php           # Router para o servidor embutido do PHP (dev)
-├── vercel.json          # Configuração de deploy (runtime PHP + routing)
 ├── .env.example
 └── README.md
 ```
@@ -125,12 +123,6 @@ Depois abra `http://localhost:8000` e defina `APP_URL=http://localhost:8000` no 
 
 > Guardo as sessões em `storage/sessions/` (configurável via `SESSION_SAVE_PATH`),
 > o que garante o funcionamento mesmo quando o directório temporário do PHP não é gravável.
-
-### 4.6. (Opcional) Deploy na Vercel
-
-Incluí o `vercel.json` (runtime `vercel-php`) e o entrypoint `api/` para publicação
-serverless. Nas *Environment Variables* da Vercel, defino `APP_ENV=production`,
-`APP_DEBUG=false`, as credenciais `DB_*` de um **MySQL externo** e `UPLOAD_PATH=/tmp/uploads`.
 
 ---
 
