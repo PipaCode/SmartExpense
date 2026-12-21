@@ -37,8 +37,31 @@ out("Base de dados: {$dbname}");
 out('');
 
 // 1. Ligação ao servidor MySQL (sem seleccionar base de dados)
-$mysqli = @new mysqli($host, $userDb, $passDb, '', $port);
-if ($mysqli->connect_errno) {
+// Serviços geridos (ex.: Aiven) exigem TLS — activamos SSL quando configurado.
+$mysqli = mysqli_init();
+if ($mysqli === false) {
+    fail('Não foi possível inicializar o cliente MySQL.');
+}
+
+$ssl = (bool) ($config['ssl'] ?? false);
+if ($ssl) {
+    $caPath = (string) ($config['ssl_ca'] ?? '');
+    if ($caPath === '' && !empty($config['ssl_ca_pem'])) {
+        $caPath = rtrim(sys_get_temp_dir(), '/\\') . '/smartexpense-db-ca.pem';
+        @file_put_contents($caPath, (string) $config['ssl_ca_pem']);
+    }
+    if ($caPath !== '' && is_file($caPath)) {
+        // key, cert, ca, capath, cipher — a presença da CA activa a negociação TLS.
+        $mysqli->ssl_set(null, null, $caPath, null, null);
+        out('[OK] TLS activado (CA: ' . $caPath . ').');
+    } else {
+        out('[Aviso] DB_SSL activo mas sem CA válido — a ligação TLS poderá falhar.');
+    }
+    $mysqli->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, (bool) ($config['ssl_verify'] ?? false));
+}
+
+$flags = $ssl ? MYSQLI_CLIENT_SSL : 0;
+if (!@$mysqli->real_connect($host, $userDb, $passDb, '', $port, null, $flags)) {
     fail('Não foi possível ligar ao MySQL: ' . $mysqli->connect_error);
 }
 $mysqli->set_charset('utf8mb4');
